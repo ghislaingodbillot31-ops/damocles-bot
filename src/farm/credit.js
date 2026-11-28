@@ -26,7 +26,8 @@ async function ouvrir(i) {
       .addOptions([...Object.entries(LABEL).map(([value, label]) => ({ label, value, description: value === 'attribuer' ? 'Choisir un montant' : 'Choisir le montant remboursé' })),
         { label: '👤 Attribuer à un joueur', value: 'proprio', description: 'Donne cette exploitation, son salon et son HUB à un joueur' },
         { label: '⚠️ Avertissement', value: 'avertir', description: 'Avertir l\'exploitation avec une raison · expulsion au 3e' },
-        { label: '🔄 RESET', value: 'reset', description: 'Remet à zéro crédit, niveau industriel et activités (propriétaire intact)' }]))],
+        { label: '🔄 RESET', value: 'reset', description: 'Remet à zéro crédit, niveau industriel et activités (propriétaire intact)' },
+        ...(e.sansSalon ? [] : [{ label: '🗑️ Supprimer ce salon définitivement', value: 'salon', description: 'Le salon est supprimé et ne sera jamais recréé' }])]))],
     flags: 64,
   });
 }
@@ -39,6 +40,16 @@ async function choisir(i) {
     embeds: [{ title: '👤 Attribuer ' + (exp.getById(id)?.nom || '?'), description: 'Choisis le **nouveau propriétaire** : il reçoit l\'exploitation, le salon privé et le HUB de gestion. L\'ancien propriétaire perd l\'accès.', color: 0xE67E22 }],
     components: [new ActionRowBuilder().addComponents(new UserSelectMenuBuilder().setCustomId('hub_expl_admowner_' + id).setPlaceholder('Choisis le joueur').setMinValues(1).setMaxValues(1))],
   });
+  if (mode === 'salon') {
+    const ex = exp.getById(id);
+    if (!ex) return i.update({ embeds: [{ description: '❌ Exploitation introuvable.', color: 0xE74C3C }], components: [] });
+    return i.update({
+      embeds: [{ title: '🗑️ Supprimer ce salon définitivement', description: 'Supprimer **définitivement** le salon privé de **' + ex.nom + '** ?\nLe salon ne sera jamais recréé. L\'exploitation, ses membres et ses données ne changent pas. Action **irréversible**.', color: 0xE74C3C }],
+      components: [new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId('cred_salonok_' + id).setLabel('🗑️ Confirmer la suppression définitive').setStyle(ButtonStyle.Danger),
+        new ButtonBuilder().setCustomId('cred_salonno_' + id).setLabel('Annuler').setStyle(ButtonStyle.Secondary))],
+    });
+  }
   if (mode === 'reset') return i.update({
     embeds: [{ title: '⚠️ Confirmer le RESET', description: 'Remettre à zéro **crédit**, **niveau industriel** et **activités** de **' + (exp.getById(id)?.nom || '?') + '** ?\nLe propriétaire, les co-exploitants et les ouvriers ne changent pas. Action **irréversible**.', color: 0xE74C3C }],
     components: [new ActionRowBuilder().addComponents(
@@ -152,8 +163,32 @@ async function appliquer(i, e, raison, maj) {
     + (epargnes.length ? '\n**Non expulsés (administrateurs ou droits insuffisants) :** ' + epargnes.map(u => '<@' + u + '>').join(' ') : '') + '\nRaison : ' + raison }], allowedMentions: { parse: [] } });
 }
 
+// 5. Suppression du salon privé confirmée (l'exploitation reste, le salon n'est plus recréé automatiquement)
+async function supprimerSalon(i) {
+  if (!estAdmin(i)) return i.reply({ content: '❌ Réservé aux administrateurs.', flags: 64 });
+  if (i.customId.startsWith('cred_salonask_')) { // depuis l'admin du HUB / de l'annuaire : même confirmation, en message à part
+    const id = i.customId.replace('cred_salonask_', ''), ex = exp.getById(id);
+    if (!ex) return i.reply({ content: '❌ Exploitation introuvable.', flags: 64 });
+    return i.reply({
+      embeds: [{ title: '🗑️ Supprimer ce salon définitivement', description: 'Supprimer **définitivement** le salon privé de **' + ex.nom + '** ?\nLe salon ne sera jamais recréé. L\'exploitation, ses membres et ses données ne changent pas. Action **irréversible**.', color: 0xE74C3C }],
+      components: [new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId('cred_salonok_' + id).setLabel('🗑️ Confirmer la suppression définitive').setStyle(ButtonStyle.Danger),
+        new ButtonBuilder().setCustomId('cred_salonno_' + id).setLabel('Annuler').setStyle(ButtonStyle.Secondary))],
+      flags: 64,
+    });
+  }
+  if (i.customId.startsWith('cred_salonno_')) return i.update({ embeds: [{ description: 'Suppression annulée.', color: 0x95A5A6 }], components: [] });
+  const e = exp.getById(i.customId.replace('cred_salonok_', ''));
+  if (!e) return i.reply({ content: '❌ Exploitation introuvable.', flags: 64 });
+  exp.updateExploitation(e.id, { sansSalon: true, salonId: null, salonHub: null, salonDroits: null, salonH: {} });
+  await logsSalon(i.client, '🗑️ Salon privé de **' + e.nom + '** supprimé · par **' + (i.member?.displayName || i.user.username) + '**');
+  await i.update({ embeds: [{ description: '✅ Salon privé de **' + e.nom + '** supprimé.', color: 0x2ECC71 }], components: [] }).catch(() => {});
+  return require('./salon-exploitation').supprimer(i.client, e); // en dernier : le clic peut venir du salon supprimé
+}
+
 async function handle(i) {
   try {
+    if (i.isButton() && i.customId.startsWith('cred_salon')) return await supprimerSalon(i);
     if (i.isButton() && i.customId.startsWith('cred_warn')) return await confirmerAvertissement(i);
     if (i.isButton() && i.customId.startsWith('cred_reset')) return await reset(i);
     if (i.isButton()) return await ouvrir(i);

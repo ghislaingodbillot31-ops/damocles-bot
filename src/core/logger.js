@@ -1,16 +1,13 @@
 require('dotenv').config();
 
-const LOG_CHANNEL_ID = process.env.LOG_CHANNEL_ID;
+const LOG_CHANNEL_ID = '1560291724910395402'; // logs hors FS25 (fixe : un LOG_CHANNEL_ID d'environnement ne les redirige plus)
 
 async function log(client, type, data) {
   try { if (!data?.noStatus) require('./statusbot').pushEvent(type); } catch {} // compteurs du salon bot-status
   try { require('../moderation/publiclog').publier(client, type, data).catch(() => {}); } catch {} // journal public
   if (data?.publicOnly) return; // événement réservé au statut et au journal public (pas de doublon dans les logs staff)
-  // Logs de succès → salon de logs du serveur ; le reste reste dans staff-logs
-  const succes = ['verification_ok', 'member_activated', 'reglement_accepted', 'first_message', 'role_added', 'ticket_taken'].includes(type);
-  const salonId = succes ? require('./logs-salon').SALON_LOGS : LOG_CHANNEL_ID;
-  if (!salonId) return;
-  const channel = client.channels.cache.get(salonId);
+  // Logs hors FS25 (vérification, rôles, modération…) : uniquement dans ce salon. Les logs FS25 passent par logs-salon.js.
+  const channel = client.channels.cache.get(LOG_CHANNEL_ID);
   if (!channel) return;
 
   const now = new Date().toLocaleString('fr-FR', { timeZone: 'Europe/Paris' });

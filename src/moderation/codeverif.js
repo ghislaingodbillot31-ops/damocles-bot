@@ -203,8 +203,15 @@ async function handleModal(interaction) {
   if (!codes.has(member.id) || saisi !== codes.get(member.id)) {
     return interaction.reply({ content: 'Code incorrect, réessaie. Wrong code, try again.', flags: 64 });
   }
-  await member.roles.add(membreRole()).catch(() => {});
-  if (process.env.VERIFICATION_ROLE_ID) await member.roles.remove(process.env.VERIFICATION_ROLE_ID).catch(() => {});
+  const roleId = membreRole();
+  try {
+    if (!roleId) throw new Error('MEMBRE_ROLE_ID non défini');
+    await member.roles.add(roleId);
+  } catch (err) {
+    console.error('⚠️ codeverif : rôle Membres non attribué à ' + member.user.tag + ' (' + roleId + ') :', err.message);
+    return interaction.reply({ content: '⚠️ Code bon, mais je n\'ai pas pu te donner le rôle Membres (permissions du bot). Un modérateur a été prévenu. · Code OK but role assignment failed, a moderator will fix it.', flags: 64 });
+  }
+  if (process.env.VERIFICATION_ROLE_ID && process.env.VERIFICATION_ROLE_ID !== roleId) await member.roles.remove(process.env.VERIFICATION_ROLE_ID).catch(() => {});
   await db.upsertMember(member.user, { verifiedAt: new Date().toISOString(), verificationResult: 'ok' });
   codes.delete(member.id);
   await interaction.reply({ content: 'Vérifié, bienvenue ! Verified, welcome!', flags: 64 });

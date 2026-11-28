@@ -94,6 +94,7 @@ client.once(Events.ClientReady, async () => {
   require('./moderation/tickets').startTickets(client).catch(err => console.error('⚠️ Tickets :', err.message));
   require('./moderation/antispam').startAntiSpam(client);
   if (process.env.VERIF_MODE === 'code') require('./moderation/codeverif').publierPanneau(client).catch(() => {});
+  require('./community/tuto').publier(client).catch(() => {});
   require('./moderation/publiclog').demarrer(client).catch(() => {});
   levels.startLevels(client);
   boutique.startBoutique(client);
@@ -354,7 +355,7 @@ client.on(Events.InteractionCreate, async interaction => {
     if (id === 'hub_expl')                    { await hub.handleHubExpl(interaction);        return; }
     if (id.startsWith('ind_'))                { await require('./farm/industrie').handle(interaction); return; }
     if (id.startsWith('asup_'))               { await require('./farm/activites-sup').handle(interaction); return; }
-    if (id.startsWith('cred_admin_') || id.startsWith('cred_reset') || id.startsWith('cred_warn')) { await require('./farm/credit').handle(interaction);    return; }
+    if (id.startsWith('cred_admin_') || id.startsWith('cred_reset') || id.startsWith('cred_warn') || id.startsWith('cred_salon')) { await require('./farm/credit').handle(interaction);    return; }
     if (id.startsWith('hub_expl_gerer_'))     { await hub.handleHubExplGerer(interaction);   return; }
     if (id === 'hub_expl_creer')              { await hub.handleHubExplCreer(interaction);   return; }
     if (id === 'hub_contrat')                 { await contrat.startContratFlow(interaction); return; }

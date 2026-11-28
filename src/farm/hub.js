@@ -587,6 +587,8 @@ async function handleHubAnnuaireAdm(interaction) {
   const e = exploitOuFerme(id);
   if (!e) { await interaction.reply({ content: '❌ Exploitation introuvable.', flags: 64 }); autoClean(interaction); return; }
   const rows = [new ActionRowBuilder().addComponents(new UserSelectMenuBuilder().setCustomId('hub_expl_admowner_' + id).setPlaceholder('👑 Nouveau propriétaire...').setMaxValues(1))];
+  if (exp.getById(id) && !exp.getById(id).sansSalon) rows.push(new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setCustomId('cred_salonask_' + id).setLabel('🗑️ Supprimer le salon définitivement').setStyle(ButtonStyle.Danger)));
   if (!depuisCase) rows.push(new ActionRowBuilder().addComponents(
     new ButtonBuilder().setCustomId('hub_annuaire_del_' + id).setLabel('🗑️ Supprimer').setStyle(ButtonStyle.Danger),
     new ButtonBuilder().setCustomId('hub_annuaire_delno_' + id).setLabel('⬅️ Retour').setStyle(ButtonStyle.Secondary),
