@@ -1,7 +1,7 @@
 const fs = require('fs');
 const {
   ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder,
-  ModalBuilder, TextInputBuilder, TextInputStyle,
+  ModalBuilder, TextInputBuilder, TextInputStyle, PermissionFlagsBits,
 } = require('discord.js');
 const ids = require('../core/ids');
 const { panneau } = require('../core/embed-format');
@@ -67,6 +67,9 @@ function suggPayload(n, s) {
       new ButtonBuilder().setCustomId('prop_pour_' + n).setLabel('👍 Pour · ' + compte(s, 'pour')).setStyle(ButtonStyle.Success),
       new ButtonBuilder().setCustomId('prop_contre_' + n).setLabel('👎 Contre · ' + compte(s, 'contre')).setStyle(ButtonStyle.Danger),
       new ButtonBuilder().setCustomId('prop_votants_' + n).setLabel('👥 Votants').setStyle(ButtonStyle.Secondary),
+    ), new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setCustomId('prop_ok_' + n).setLabel('✅ Valider').setStyle(ButtonStyle.Success),
+      new ButtonBuilder().setCustomId('prop_no_' + n).setLabel('❌ Refuser').setStyle(ButtonStyle.Danger),
     )],
     allowedMentions: { parse: [] },
   };
@@ -156,6 +159,44 @@ async function handleVotants(interaction) {
   });
 }
 
+// Décision admin : bouton -> modale (commentaire facultatif) -> message retiré du salon, décision dans les logs FS25
+const estAdmin = i => !!i.member?.permissions?.has(PermissionFlagsBits.Administrator);
+
+async function handleDecision(interaction) {
+  const [, action, n] = interaction.customId.split('_');
+  const s = store.items[n];
+  if (!estAdmin(interaction)) return interaction.reply({ content: '❌ Réservé aux administrateurs.', flags: 64 });
+  if (!s || s.status !== 'attente') return interaction.reply({ content: 'ℹ️ Cette suggestion a déjà été traitée.', flags: 64 });
+  const ok = action === 'ok';
+  await interaction.showModal(new ModalBuilder().setCustomId('prop_' + action + 'modal_' + n)
+    .setTitle((ok ? 'Valider' : 'Refuser') + ' la suggestion n°' + n).addComponents(
+      new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('commentaire')
+        .setLabel(ok ? 'Message (facultatif)' : 'Raison du refus (facultatif)').setStyle(TextInputStyle.Paragraph).setMaxLength(1000).setRequired(false))));
+}
+
+async function handleDecisionModal(interaction) {
+  const [, , n] = interaction.customId.split('_');
+  const ok = interaction.customId.startsWith('prop_ok');
+  const s = store.items[n];
+  if (!estAdmin(interaction)) return interaction.reply({ content: '❌ Réservé aux administrateurs.', flags: 64 });
+  if (!s || s.status !== 'attente') return interaction.reply({ content: 'ℹ️ Cette suggestion a déjà été traitée.', flags: 64 });
+  s.status = ok ? 'valide' : 'refuse';
+  s.decidedBy = interaction.user.id;
+  s.commentaire = (interaction.fields.getTextInputValue('commentaire') || '').trim() || null;
+  save();
+  await interaction.reply({ content: (ok ? '✅ Suggestion n°' : '❌ Suggestion n°') + n + (ok ? ' validée.' : ' refusée.'), flags: 64 });
+  const channel = await salon(interaction.client);
+  const msg = interaction.message || (channel && s.msgId && await channel.messages.fetch(s.msgId).catch(() => null));
+  if (msg) await msg.delete().catch(() => {});
+  const { logsSalon, nomAffiche } = require('../core/logs-salon');
+  const [auteur, staff] = await Promise.all([nomAffiche(interaction.guild, s.userId), nomAffiche(interaction.guild, s.decidedBy)]);
+  const c = CATEGORIES[s.cat] || CATEGORIES.divers;
+  const base = c.emoji + ' ' + c.label + ' **' + s.titre + '** · proposé par **' + auteur + '** · 👍 ' + compte(s, 'pour') + ' / 👎 ' + compte(s, 'contre');
+  await logsSalon(interaction.client, ok
+    ? '✅ ' + base + ' · validé par **' + staff + '**' + (s.commentaire ? ' · 💬 ' + s.commentaire : '')
+    : '❌ ' + base + ' · refusé par **' + staff + '** · 💬 ' + (s.commentaire || 'Raison non précisée'));
+}
+
 // Dashboard : suppression définitive (message du salon + enregistrement)
 async function supprimer(client, n) {
   const s = store.items[n];
@@ -174,8 +215,16 @@ async function startPropositions(client) {
     const channel = await salon(client);
     if (!channel) { console.error('⚠️ Suggestions : salon ' + CHANNEL + ' introuvable'); return; }
     await installerHub(channel);
+    // les suggestions déjà publiées reçoivent les boutons Valider / Refuser
+    let maj = 0;
+    for (const m of (await channel.messages.fetch({ limit: 100 }).catch(() => new Map())).values()) {
+      const n = m.author.id === client.user.id && m.components.flatMap(r => r.components).map(b => b.customId?.match(/^prop_pour_(d+)$/)?.[1]).find(Boolean);
+      const it = n && store.items[n];
+      if (it && it.status === 'attente' && await m.edit(suggPayload(n, it)).then(() => true, () => false)) { it.msgId = m.id; maj++; }
+    }
+    console.log('💡 Suggestions · boutons Valider/Refuser ajoutés sur ' + maj + ' message(s)');
     console.log('💡 Suggestions · prêt (' + Object.keys(store.items).length + ' suggestion(s))');
   } catch (err) { console.error('⚠️ Suggestions :', err.message); }
 }
 
-module.exports = { startPropositions, handleCategorie, handleModal, handleVote, handleVotants, supprimer, CATEGORIES, MAX_DESC, _store: () => store };
+module.exports = { startPropositions, handleCategorie, handleModal, handleVote, handleVotants, handleDecision, handleDecisionModal, supprimer, CATEGORIES, MAX_DESC, _store: () => store };

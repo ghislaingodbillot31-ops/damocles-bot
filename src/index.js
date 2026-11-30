@@ -327,6 +327,7 @@ client.on(Events.InteractionCreate, async interaction => {
       if (cid === 'text_create_modal' || cid.startsWith('text_rename_modal_')) { await require('./community/temptext').handleTextModal(interaction); return; }
       if (cid === 'sugg_modal') { await require('./community/suggestions').jeu.handleSuggModal(interaction); return; }
       if (/^sugg_(ok|no)modal_\d+$/.test(cid)) { await require('./community/suggestions').jeu.handleSuggDecisionModal(interaction); return; }
+      if (/^prop_(ok|no)modal_\d+$/.test(cid)) { await require('./community/propositions').handleDecisionModal(interaction); return; }
       if (cid.startsWith('prop_modal_'))        { await require('./community/propositions').handleModal(interaction); return; }
       if (cid.startsWith('asso_'))               { await require('./farm/association').handle(interaction); return; }
       if (cid === 'map_modal')                  { await require('./community/maps').handleModal(interaction); return; }
@@ -427,6 +428,7 @@ client.on(Events.InteractionCreate, async interaction => {
     if (id === 'sugg_new') { await require('./community/suggestions').jeu.handleSuggNew(interaction); return; }
     if (/^sugg_(ok|no)_\d+$/.test(id)) { await require('./community/suggestions').jeu.handleSuggDecision(interaction); return; }
     if (/^prop_(pour|contre)_\d+$/.test(id)) { await require('./community/propositions').handleVote(interaction); return; }
+    if (/^prop_(ok|no)_\d+$/.test(id)) { await require('./community/propositions').handleDecision(interaction); return; }
     if (/^prop_votants_\d+$/.test(id)) { await require('./community/propositions').handleVotants(interaction); return; }
   } catch (err) { console.error('Erreur bouton suggestions :', err.stack || err.message); }
 
