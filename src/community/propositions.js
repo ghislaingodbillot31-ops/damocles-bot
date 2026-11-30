@@ -165,7 +165,7 @@ function depuisMessage(msg) {
   const e = msg?.embeds?.[0];
   if (!e) return null;
   const [emoji, ...reste] = (e.title || '').split(' ');
-  return { userId: (e.description || '').match(/<@(d+)>/)?.[1], titre: reste.join(' ').split(' · ').slice(1).join(' · ') || e.title,
+  return { userId: (e.description || '').match(/<@(\d+)>/)?.[1], titre: reste.join(' ').split(' · ').slice(1).join(' · ') || e.title,
     cat: Object.keys(CATEGORIES).find(k => CATEGORIES[k].emoji === emoji) || 'divers', votes: {}, status: 'attente', msgId: msg.id, createdAt: Date.now(), texte: '' };
 }
 const trouver = (n, msg) => store.items[n] || (store.items[n] = depuisMessage(msg));
@@ -227,7 +227,7 @@ async function startPropositions(client) {
     // les suggestions déjà publiées reçoivent les boutons Valider / Refuser
     let maj = 0;
     for (const m of (await channel.messages.fetch({ limit: 100 }).catch(() => new Map())).values()) {
-      const n = m.author.id === client.user.id && m.components.flatMap(r => r.components).map(b => b.customId?.match(/^prop_pour_(d+)$/)?.[1]).find(Boolean);
+      const n = m.author.id === client.user.id && m.components.flatMap(r => r.components).map(b => b.customId?.match(/^prop_pour_(\d+)$/)?.[1]).find(Boolean);
       if (!n || m.components.length > 1) continue;
       const it = trouver(n, m);
       if (it?.status === 'attente' && await m.edit(suggPayload(n, it)).then(() => true, () => false)) maj++;
