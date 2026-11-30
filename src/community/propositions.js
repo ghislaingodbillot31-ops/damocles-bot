@@ -160,11 +160,20 @@ async function handleVotants(interaction) {
 }
 
 // Décision admin : bouton -> modale (commentaire facultatif) -> message retiré du salon, décision dans les logs FS25
+// Suggestion absente de l'enregistrement : reconstruite depuis le message du salon
+function depuisMessage(msg) {
+  const e = msg?.embeds?.[0];
+  if (!e) return null;
+  const [emoji, ...reste] = (e.title || '').split(' ');
+  return { userId: (e.description || '').match(/<@(d+)>/)?.[1], titre: reste.join(' ').split(' · ').slice(1).join(' · ') || e.title,
+    cat: Object.keys(CATEGORIES).find(k => CATEGORIES[k].emoji === emoji) || 'divers', votes: {}, status: 'attente', msgId: msg.id, createdAt: Date.now(), texte: '' };
+}
+const trouver = (n, msg) => store.items[n] || (store.items[n] = depuisMessage(msg));
 const estAdmin = i => !!i.member?.permissions?.has(PermissionFlagsBits.Administrator);
 
 async function handleDecision(interaction) {
   const [, action, n] = interaction.customId.split('_');
-  const s = store.items[n];
+  const s = trouver(n, interaction.message);
   if (!estAdmin(interaction)) return interaction.reply({ content: '❌ Réservé aux administrateurs.', flags: 64 });
   if (!s || s.status !== 'attente') return interaction.reply({ content: 'ℹ️ Cette suggestion a déjà été traitée.', flags: 64 });
   const ok = action === 'ok';
@@ -177,7 +186,7 @@ async function handleDecision(interaction) {
 async function handleDecisionModal(interaction) {
   const [, , n] = interaction.customId.split('_');
   const ok = interaction.customId.startsWith('prop_ok');
-  const s = store.items[n];
+  const s = trouver(n, interaction.message);
   if (!estAdmin(interaction)) return interaction.reply({ content: '❌ Réservé aux administrateurs.', flags: 64 });
   if (!s || s.status !== 'attente') return interaction.reply({ content: 'ℹ️ Cette suggestion a déjà été traitée.', flags: 64 });
   s.status = ok ? 'valide' : 'refuse';
@@ -219,9 +228,11 @@ async function startPropositions(client) {
     let maj = 0;
     for (const m of (await channel.messages.fetch({ limit: 100 }).catch(() => new Map())).values()) {
       const n = m.author.id === client.user.id && m.components.flatMap(r => r.components).map(b => b.customId?.match(/^prop_pour_(d+)$/)?.[1]).find(Boolean);
-      const it = n && store.items[n];
-      if (it && it.status === 'attente' && await m.edit(suggPayload(n, it)).then(() => true, () => false)) { it.msgId = m.id; maj++; }
+      if (!n || m.components.length > 1) continue;
+      const it = trouver(n, m);
+      if (it?.status === 'attente' && await m.edit(suggPayload(n, it)).then(() => true, () => false)) maj++;
     }
+    save();
     console.log('💡 Suggestions · boutons Valider/Refuser ajoutés sur ' + maj + ' message(s)');
     console.log('💡 Suggestions · prêt (' + Object.keys(store.items).length + ' suggestion(s))');
   } catch (err) { console.error('⚠️ Suggestions :', err.message); }
