@@ -1,5 +1,5 @@
 // Salon « ressources » : liste des produits de la carte.
-// Texte vert = le produit est dans son meilleur mois de vente (facteurs de prix du jeu, prix-mois.json) ; dessous, top 3 des ventes DU MOIS EN COURS.
+// Texte vert = le produit est dans son meilleur mois de vente (facteurs de prix du jeu, prix-mois.json) ; dessous, top 3 des ventes cumulées.
 const fs = require('fs');
 const { EmbedBuilder } = require('discord.js');
 const { dataPath } = require('../core/paths');
@@ -79,7 +79,7 @@ async function publier(channel) {
   const bridge = require('./fs25-bridge');
   const { sections } = await bridge.lireDonneesCompletes();
   const status = bridge.getLastFs25Status() || await bridge.lireStatutUneFois();
-  const parts = blocs(sections.prices || [], ventesDuMois(status), status.period);
+  const parts = blocs(sections.prices || [], status, status.period); // totaux cumulés (depuis la dernière remise à zéro des compteurs)
   if (!parts.length) throw new Error('section prices vide dans full.xml');
   const embeds = parts.map((p, i) => new EmbedBuilder().setColor(p.vert ? 0x2ECC71 : 0x95A5A6)
     .setTitle(p.lettre)
