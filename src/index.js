@@ -247,6 +247,8 @@ client.on(Events.InteractionCreate, async interaction => {
       'classement':   './commands/classement',
       'xp-admin':     './commands/xp-admin',
       'boutique-admin': './commands/boutique-admin',
+      'asso-reset':   './commands/asso-reset',
+      'salons-fermes': './commands/salons-fermes',
       'expulsion':    './commands/expulsion',
       'banid':        './commands/banid',
       'sanction':     './commands/sanction',

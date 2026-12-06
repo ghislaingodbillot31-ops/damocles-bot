@@ -666,4 +666,18 @@ async function startAssociation(client) {
   setTimeout(() => facturer(client).catch(() => {}), 90_000).unref();
 }
 
-module.exports = { startAssociation, publier, handle, releve, parts, creditMax, sansLicence, nouveauxVirements, duMois, _store: () => store, _setReleve: r => { dernierReleve = r; } };
+// Remet un joueur à zéro côté association : licence, demande, niveaux de travail, appartenance à l'exploitation « Association » (il peut alors choisir la sienne)
+async function resetJoueur(client, uid) {
+  load();
+  const m = store.membres[uid], pseudo = m?.pseudo?.toLowerCase();
+  delete store.membres[uid]; delete store.demandes[uid];
+  if (pseudo) for (const k of Object.keys(store.niveaux || {})) if (k.startsWith(pseudo + '|')) delete store.niveaux[k];
+  save();
+  const exp = require('./exploitation'), e = exp.getByName(NOM);
+  if (e && e.ownerId !== uid) { exp.removeOuvrier(e.id, uid); exp.removeCoExploitant(e.id, uid); }
+  await require('./salon-exploitation').refreshAll(client).catch(() => {});
+  await majSalaires(client).catch(() => {});
+  return { licence: !!m, exploitation: !!e && e.ownerId !== uid };
+}
+
+module.exports = { resetJoueur, startAssociation, publier, handle, releve, parts, creditMax, sansLicence, nouveauxVirements, duMois, _store: () => store, _setReleve: r => { dernierReleve = r; } };

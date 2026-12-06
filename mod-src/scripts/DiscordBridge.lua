@@ -666,6 +666,18 @@ local function exportFarms(xml)
     end
 end
 
+-- Ferme ACTIVE du joueur : celle de son personnage (getFarmByUserId peut renvoyer une ancienne ferme dont il reste membre)
+local function activeFarmId(user)
+    local uid = safe(function() return user:getId() end, nil)
+    for _, p in pairs(safe(function() return g_currentMission.playerSystem.players end, {})) do
+        if uid ~= nil and p.userId == uid then
+            local f = safe(function() return p:getFarmId() end, nil) or p.farmId
+            if f ~= nil and f ~= 0 then return f end
+        end
+    end
+    return safe(function() return g_farmManager:getFarmByUserId(uid).farmId end, 0)
+end
+
 -- Joueurs connectés (pseudo + ferme ; 0 = spectateur ou inconnue)
 local function exportPlayers(xml)
     local j = 0
@@ -674,7 +686,7 @@ local function exportPlayers(xml)
         if nick ~= nil and nick ~= "" then
             local key = string.format("discordBridge.players.player(%d)", j)
             setXMLString(xml, key .. "#name", string.sub(nick, 1, DiscordBridge.MAX_STRING))
-            setXMLInt(xml, key .. "#farm", safe(function() return g_farmManager:getFarmByUserId(user:getId()).farmId end, 0))
+            setXMLInt(xml, key .. "#farm", activeFarmId(user))
             j = j + 1
         end
     end

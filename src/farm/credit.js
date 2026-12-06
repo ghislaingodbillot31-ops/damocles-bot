@@ -24,7 +24,7 @@ async function ouvrir(i) {
     embeds: [{ title: '👑 Administrateur · ' + e.nom, description: '💳 **Crédit à rembourser :** ' + eur(e.credit || 0) + '\n⚠️ **Avertissements :** ' + nbAvert(e) + ' / ' + MAX_AVERT + '\n\nChoisis une action :', color: 0xF1C40F }],
     components: [new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId('cred_sel_' + e.id).setPlaceholder('Que veux-tu faire ?')
       .addOptions([...Object.entries(LABEL).map(([value, label]) => ({ label, value, description: value === 'attribuer' ? 'Choisir un montant' : 'Choisir le montant remboursé' })),
-        { label: '👤 Attribuer à un joueur', value: 'proprio', description: 'Donne cette exploitation, son salon et son HUB à un joueur' },
+        { label: '👤 Choisir le gérant', value: 'proprio', description: 'Désigne le joueur qui gère cette exploitation (salon et HUB)' },
         { label: '⚠️ Avertissement', value: 'avertir', description: 'Avertir l\'exploitation avec une raison · expulsion au 3e' },
         { label: '🔄 RESET', value: 'reset', description: 'Remet à zéro crédit, niveau industriel et activités (propriétaire intact)' },
         ...(e.sansSalon ? [] : [{ label: '🗑️ Supprimer ce salon définitivement', value: 'salon', description: 'Le salon est supprimé et ne sera jamais recréé' }])]))],

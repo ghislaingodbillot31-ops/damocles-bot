@@ -389,6 +389,8 @@ async function startFs25Bridge(client) {
         lastStatus = parseStatus(data);
         const connexions = presenceEvents(joined, lastStatus.players); // aussi au 1er relevé : il mémorise les joueurs déjà présents
         const banque = prevFarms ? moneyEvents(prevFarms, lastStatus.farms, minMove) : [];
+        const nouvelles = prevFarms ? lastStatus.farms.filter((f) => !prevFarms.has(f.name)) : []; // ferme créée en jeu → salon privé Discord (1er relevé exclu)
+        if (nouvelles.length) require('./salon-exploitation').creerPourFermes(channel.client, { farms: nouvelles }).catch((e) => console.warn(`[FS25] Salon ferme : ${e.message}`));
         prevFarms = new Map(lastStatus.farms.map((f) => [f.name, f]));
         logTo(connChannel, connexions);
         logTo(helperChannel, helperEvents(activeHelpers, lastStatus.helpers));

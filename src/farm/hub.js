@@ -98,7 +98,7 @@ function manageMenu(exploit, viewerId, pos) {
     embeds: [{
       title: '🌾  ' + exploit.nom.toUpperCase(),
       description: [
-        '👑 **Exploitant :** <@' + exploit.ownerId + '>' + (dateCrea ? '　│　📅 **Créée le** ' + dateCrea : ''),
+        '👑 **Exploitant :** ' + (exploit.ownerId ? '<@' + exploit.ownerId + '>' : '*aucun · en attente d\'un gérant*') + (dateCrea ? '　│　📅 **Créée le** ' + dateCrea : ''),
         '🧑‍🌾 **Recrutement :** ' + (exploit.recrute ? '🟢 Ouvert' : '🔴 Fermé'),
       ].join('\n'),
       fields: [
@@ -608,7 +608,8 @@ function exploitOuFerme(id) {
 // User select → transfert de propriété (le nouveau remplace l'ancien, qui sort de l'exploitation).
 async function handleHubExplAdmOwner(interaction) {
   if (!isAdmin(interaction)) { await interaction.reply({ content: '❌ Réservé aux administrateurs.', flags: 64 }); autoClean(interaction); return; }
-  let e = exploitOuFerme(interaction.customId.replace('hub_expl_admowner_', ''));
+  const id0 = interaction.customId.replace('hub_expl_admowner_', '');
+  let e = exploitOuFerme(id0);
   const fail = async d => { await interaction.update({ natif: true, embeds: [{ description: '❌ ' + d, color: 0xE74C3C }], components: [] }); autoClean(interaction); };
   if (!e) return fail('Exploitation introuvable.');
   const uid = interaction.values[0];
@@ -618,6 +619,15 @@ async function handleHubExplAdmOwner(interaction) {
   if (uid === e.ownerId) return fail('Il est déjà propriétaire.');
 
   const old = e.ownerId;
+  if (!old && !id0.startsWith('farm_')) { // fiche sans gérant (salon déjà créé) : on lui donne son gérant
+    exp.setOwner(e.id, uid, member.user.tag);
+    await member.roles.add(EXPLOITANT_ROLE_ID).catch(() => {});
+    require('./salon-exploitation').ensure(interaction.client, exp.getById(e.id)).catch(() => {});
+    await interaction.update({ natif: true, embeds: [{ description: '✅ **' + e.nom + '** : <@' + uid + '> est maintenant gérant.', color: 0x2ECC71 }], components: [] });
+    autoClean(interaction);
+    await agrilog(interaction.guild, '👑 **' + e.nom + '** : gérant <@' + uid + '> · par <@' + interaction.user.id + '>');
+    return;
+  }
   if (!old) { // ferme sans fiche : on la crée
     e = exp.createExploitation(uid, member.user.tag, e.nom);
     await member.roles.add(EXPLOITANT_ROLE_ID).catch(() => {});

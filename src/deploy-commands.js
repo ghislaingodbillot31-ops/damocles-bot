@@ -18,6 +18,8 @@ const commands = [
   require('./commands/classement').data.toJSON(),
   require('./commands/xp-admin').data.toJSON(),
   require('./commands/boutique-admin').data.toJSON(),
+  require('./commands/asso-reset').data.toJSON(),
+  require('./commands/salons-fermes').data.toJSON(),
   require('./commands/purge').data.toJSON(),
   require('./commands/purge').dataStart.toJSON(),
   require('./commands/purge').dataEnd.toJSON(),
