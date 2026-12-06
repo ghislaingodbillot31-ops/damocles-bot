@@ -65,7 +65,7 @@ function payload() {
   const st = require('./fs25-succes').getStatus();
   const d = require('./fs25-bridge').getLastFs25Status();
   const info = Object.fromEntries(require('./hub-info').get().boutons.map(b => [b.key, b]));
-  const COURT = { reglement: '📜 Règlement', drive: '📁 Drive', motdepasse: '🔑 Mot de passe', mods: '📦 Mods' }; // libellés courts propres au HUB (les textes des fenêtres restent ceux de /bouton-info)
+  const COURT = { reglement: '📜 Règlement', drive: '📁 Drive', mods: '📦 Mods' }; // libellés courts propres au HUB (les textes des fenêtres restent ceux de /bouton-info)
   const rangeeInfo = Object.keys(COURT).filter(k => info[k]?.actif)
     .map(k => bouton('hubinfo_' + k, COURT[k], ButtonStyle.Secondary));
   const param = info.parametre?.actif ? [bouton('hubinfo_parametre', '⚙️ Paramètres', ButtonStyle.Secondary)] : [];

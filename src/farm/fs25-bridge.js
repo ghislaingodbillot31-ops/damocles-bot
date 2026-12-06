@@ -408,7 +408,7 @@ async function startFs25Bridge(client) {
     try {
       if (require('./hub-unifie').remplace()) return; // HUB unifié dans ce salon : il porte déjà le statut, plus de message de statut séparé
       const json = panneauEmbed(embed.toJSON());
-      const boutons = require('./hub-info').buildMessage(['reglement', 'drive', 'motdepasse', 'mods']).components; // boutons d'information sous le statut
+      const boutons = require('./hub-info').buildMessage(['reglement', 'drive', 'mods']).components; // boutons d'information sous le statut
       const key = JSON.stringify({ ...json, timestamp: 0, boutons });
       if (key === lastEmbedKey && Date.now() - lastEditAt < 300000) return; // identique : pas d'appel Discord (au pire rafraîchi toutes les 5 min)
       const message = await ensureStatusMessage(channel);
