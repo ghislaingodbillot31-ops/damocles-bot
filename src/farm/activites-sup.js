@@ -47,7 +47,7 @@ async function remplacer(i, e, idx) {
 }
 
 async function modifier(i) {
-  const [, id, k] = i.customId.match(/^asup_new_(.+)_(d+)$/);
+  const [, id, k] = i.customId.match(/^asup_new_(.+)_([0-9]+)$/);
   const e = exp.getById(id);
   if (!e || !peutGerer(i, e)) return i.reply({ content: '❌ Seul un exploitant peut modifier ses activités.', flags: 64 });
   const ancien = (e.activitesSup || [])[k], nom = i.values[0];
