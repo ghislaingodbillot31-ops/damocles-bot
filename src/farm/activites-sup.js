@@ -37,6 +37,27 @@ async function proposer(i, e) {
   return i.update({ natif: true, embeds: [{ title: '🥉 Activité supplémentaire · ' + e.nom, description: lignes.join('\n'), color: 0xE67E22 }], components });
 }
 
+// 1b. Depuis le menu de gestion : « Activité supplémentaire N » → choix de la nouvelle activité (gratuit, immédiat)
+async function remplacer(i, e, idx) {
+  const ancien = (e.activitesSup || [])[idx];
+  if (!ancien) return i.update({ natif: true, embeds: [{ description: '❌ Activité introuvable.', color: 0xE74C3C }], components: [] });
+  return i.update({ natif: true, embeds: [{ title: '🥉 Activité supplémentaire ' + (idx + 1) + ' · ' + e.nom, description: '🔄 Par quelle activité remplacer **' + ancien + '** ?', color: 0xE67E22 }], components: [new ActionRowBuilder().addComponents(
+    new StringSelectMenuBuilder().setCustomId('asup_new_' + e.id + '_' + idx).setPlaceholder('Nouvelle activité…')
+      .addOptions(achetables(e).slice(0, 25).map(a => ({ label: a.nom, value: a.nom, emoji: { name: a.emoji } }))))] });
+}
+
+async function modifier(i) {
+  const [, id, k] = i.customId.match(/^asup_new_(.+)_(d+)$/);
+  const e = exp.getById(id);
+  if (!e || !peutGerer(i, e)) return i.reply({ content: '❌ Seul un exploitant peut modifier ses activités.', flags: 64 });
+  const ancien = (e.activitesSup || [])[k], nom = i.values[0];
+  if (!ancien || !achetables(e).some(a => a.nom === nom)) return i.update({ natif: true, components: [], embeds: [{ description: '❌ Activité indisponible.', color: 0xE74C3C }] });
+  exp.updateExploitation(e.id, { activitesSup: e.activitesSup.map((n, x) => x === Number(k) ? nom : n) });
+  await i.update({ natif: true, embeds: [{ description: '✅ **' + ancien + '** remplacée par **' + nom + '**.', color: 0x2ECC71 }], components: [] });
+  await logsSalon(i.client, '🔄 Activité supplémentaire modifiée : **' + e.nom + '** · **' + ancien + '** → **' + nom + '** · par **' + (i.member?.displayName || i.user.username) + '**');
+  require('./salon-exploitation').ensure(i.client, exp.getById(e.id)).catch(() => {});
+}
+
 // 2. Activité choisie : ticket pour le staff
 async function demander(i) {
   const e = exp.getById(i.customId.replace('asup_sel_', ''));
@@ -96,9 +117,9 @@ async function decider(i) {
 
 async function handle(i) {
   try {
-    if (i.isStringSelectMenu()) return await demander(i);
+    if (i.isStringSelectMenu()) return await (i.customId.startsWith('asup_new_') ? modifier(i) : demander(i));
     return await decider(i);
   } catch (err) { console.error('Erreur activité supplémentaire :', err.stack || err.message); }
 }
 
-module.exports = { handle, proposer, possedees, PRIX_PALIER };
+module.exports = { handle, remplacer, proposer, possedees, PRIX_PALIER };

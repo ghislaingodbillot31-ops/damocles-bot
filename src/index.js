@@ -87,7 +87,6 @@ client.once(Events.ClientReady, async () => {
   require('./community/temptext').startTempText(client);
   require('./community/suggestions').startSuggestions(client);
   require('./community/maps').startMaps(client);
-  require('./farm/association').startAssociation(client);
   require('./community/bugs').startBugs(client);
   require('./moderation/invitations').startInvitations(client);
   require('./community/jeux').startJeux(client);
@@ -247,7 +246,6 @@ client.on(Events.InteractionCreate, async interaction => {
       'classement':   './commands/classement',
       'xp-admin':     './commands/xp-admin',
       'boutique-admin': './commands/boutique-admin',
-      'asso-reset':   './commands/asso-reset',
       'salons-fermes': './commands/salons-fermes',
       'expulsion':    './commands/expulsion',
       'banid':        './commands/banid',
@@ -303,8 +301,7 @@ client.on(Events.InteractionCreate, async interaction => {
       if (cid.startsWith('hub_expl_codel_'))   { await hub.handleHubExplCoDel(interaction);   return; }
       if (cid.startsWith('hub_expl_couleur_')) { await hub.handleHubExplCouleur(interaction); return; }
       if (cid.startsWith('hub_expl_recrute_')) { await hub.handleHubExplRecrute(interaction); return; }
-      if (cid.startsWith('asso_'))             { await require('./farm/association').handle(interaction); return; }
-      if (cid.startsWith('asup_sel_'))         { await require('./farm/activites-sup').handle(interaction); return; }
+      if (cid.startsWith('asup_'))         { await require('./farm/activites-sup').handle(interaction); return; }
       if (cid.startsWith('cred_sel_'))         { await require('./farm/credit').handle(interaction);      return; }
       if (cid === 'succhub_farm')              { await require('./farm/fs25-succes-hub').handleSelect(interaction); return; }
       if (cid === 'marche_prix')               { await require('./farm/marche').handlePrix(interaction); return; }
@@ -331,7 +328,6 @@ client.on(Events.InteractionCreate, async interaction => {
       if (/^sugg_(ok|no)modal_\d+$/.test(cid)) { await require('./community/suggestions').jeu.handleSuggDecisionModal(interaction); return; }
       if (/^prop_(ok|no)modal_\d+$/.test(cid)) { await require('./community/propositions').handleDecisionModal(interaction); return; }
       if (cid.startsWith('prop_modal_'))        { await require('./community/propositions').handleModal(interaction); return; }
-      if (cid.startsWith('asso_'))               { await require('./farm/association').handle(interaction); return; }
       if (cid === 'map_modal')                  { await require('./community/maps').handleModal(interaction); return; }
       if (/^bug_modal(_en)?$/.test(cid))        { await require('./community/bugs').handleBugModal(interaction); return; }
       if (/^bug_nomodal_\d+$/.test(cid))        { await require('./community/bugs').handleBugRefus(interaction); return; }
@@ -410,12 +406,6 @@ client.on(Events.InteractionCreate, async interaction => {
     if (id === 'text_create')                 { await require('./community/temptext').handleTextCreate(interaction); return; }
     if (/^text_(rename|lock|delete)_/.test(id)) { await require('./community/temptext').handleTextControl(interaction); return; }
   } catch (err) { console.error('Erreur bouton vocal :', err.message); }
-
-  if (id.startsWith('asso_')) {
-    try { await require('./farm/association').handle(interaction); }
-    catch (err) { console.error('Erreur bouton association :', err.stack || err.message); }
-    return;
-  }
 
   // HUB des cartes
   try {

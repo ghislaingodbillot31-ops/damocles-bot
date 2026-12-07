@@ -77,7 +77,8 @@ function manageMenu(exploit, viewerId, pos) {
     { label: '📝 Renommer l\'exploitation', value: 'nom' },
     { label: '🥇 Activité 1 (cultures)',      value: 'principale' },
     { label: '🥈 Activité 2 (élevage)',      value: 'secondaire' },
-    { label: '🥉 Activité supplémentaire', value: 'supplementaire', description: 'Acheter une activité en plus' },
+    ...(exploit.activitesSup || []).map((n, k) => ({ label: '🥉 Activité supplémentaire ' + (k + 1), value: 'sup_' + k, description: n.slice(0, 100) })),
+    { label: '🛒 Acheter une activité supplémentaire', value: 'supplementaire' },
     { label: '🧑‍🌾 Recrutement (oui / non)', value: 'recrute' },
     { label: '🎨 Couleur de l\'exploitation', value: 'couleur' },
     { label: '➕ Ajouter un ouvrier',        value: 'ouvrier_add' },
@@ -212,6 +213,7 @@ async function handleHubExplManage(interaction) {
     return;
   }
 
+  if (choice.startsWith('sup_')) return require('./activites-sup').remplacer(interaction, exploit, Number(choice.slice(4)));
   if (choice === 'supplementaire') return require('./activites-sup').proposer(interaction, exploit);
 
   if (choice === 'nom') {

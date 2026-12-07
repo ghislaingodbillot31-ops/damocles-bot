@@ -67,7 +67,8 @@ const BLOCS = [
 
 `🚜 **En jeu**
 • 👷 **1 ouvrier (IA)** autorisé à la fois
-• 📋 Contrats PNJ : tous les contrats disponibles sont autorisés
+• 📋 Contrat : tu es autorisé à sélectionner **un seul contrat à la fois**
+• 💸 Revenu passif : **2 éléments maximum** (éolienne, panneau solaire, etc.)
 • 🔒 Interdit d'utiliser le matériel, les silos ou les champs d'un autre joueur sans son accord
 • 🗺️ Achat de terrains libre, **sauf** les terrains qui touchent directement les limites d'une autre exploitation
 • 🏦 Prêt bancaire : **350 000 € maximum**
